@@ -1,0 +1,38 @@
+name: Feelex Comment Bot
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # Chạy mỗi 5 phút
+  workflow_dispatch:          # Cho phép chạy thủ công
+
+jobs:
+  reply-comments:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write         # Cần để commit replied_comments.json
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run comment bot
+        env:
+          META_TOKEN:  ${{ secrets.META_TOKEN }}
+          GEMINI_KEY:  ${{ secrets.GEMINI_KEY }}
+        run: python bot.py
+
+      - name: Save replied comments
+        run: |
+          git config user.name  "Feelex Bot"
+          git config user.email "bot@feelex.vn"
+          git add replied_comments.json
+          git diff --staged --quiet || git commit -m "Update replied comments [skip ci]"
+          git push
